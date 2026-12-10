@@ -22,6 +22,7 @@ import { formatCurrencyARS, calculateAnnualTotal } from '../../utils/payments';
 import { useSocket } from '../../hooks/useSocket';
 import axios from '../../services/axiosConfig';
 import LoadingScreen from '../../components/common/LoadingScreen';
+import ChangePasswordModal from '../../components/ChangePasswordModal';
 
 interface PaymentStatus {
   status: string;
@@ -223,6 +224,7 @@ const ClientDashboard: React.FC = () => {
   const [renderKey, setRenderKey] = useState(0);
   const [forceUpdate, setForceUpdate] = useState(0);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [selectedRoutine, setSelectedRoutine] = useState<any>(null);
   const [selectedRoutineIndex, setSelectedRoutineIndex] = useState(0);
@@ -1049,11 +1051,15 @@ const [lastMessagePreview, setLastMessagePreview] = useState<{ trainerName: stri
               <span className="notification-badge">{unreadNotifications}</span>
             )}
           </button>
+          <button className="logout-btn bg-gradient-to-r from-zinc-700 to-zinc-600 text-white font-semibold px-5 py-2 rounded-lg" onClick={() => setShowChangePassword(true)}>
+            Cambiar contraseña
+          </button>
           <button className="logout-btn bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold px-5 py-2 rounded-lg" onClick={logout}>
             Cerrar sesión
           </button>
         </div>
       </header>
+      <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} />
 
       {/* Contenido Principal */}
       <div className="dashboard-content grid grid-cols-1 md:grid-cols-2 gap-6">

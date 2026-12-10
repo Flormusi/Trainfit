@@ -26,6 +26,7 @@ import api from "../services/api";
 import NotificationCenter from "../components/NotificationCenter";
 import DashboardCharts from "../components/charts/DashboardCharts";
 import RoutineManagement from "../components/RoutineManagement";
+import ChangePasswordModal from "../components/ChangePasswordModal";
 import "./TrainerDashboard.css";
 import toast from "react-hot-toast";
 
@@ -179,6 +180,7 @@ const TrainerDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState("week");
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [showRoutineManagement, setShowRoutineManagement] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
 
@@ -273,11 +275,15 @@ const TrainerDashboard: React.FC = () => {
           >
             <BellIcon className="notification-icon" />
           </button>
+          <button className="logout-btn" onClick={() => setShowChangePassword(true)}>
+            Cambiar contraseña
+          </button>
           <button className="logout-btn" onClick={logout}>
             Cerrar sesión
           </button>
         </div>
       </header>
+      <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} />
 
       {/* Resumen General */}
       <section className="summary-section">

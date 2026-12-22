@@ -26,22 +26,6 @@ const RoutinesTab = () => {
   console.log('RoutinesTab - monthlyRoutines:', monthlyRoutines);
   console.log('RoutinesTab - monthlyRoutines.length:', monthlyRoutines.length);
 
-  // TEMPORAL: Agregar rutina de prueba para verificar el botón
-  const testRoutine = {
-    id: 'test-1',
-    name: 'Rutina de Prueba',
-    description: 'Esta es una rutina de prueba para verificar el botón de email',
-    assignedDate: new Date().toISOString(),
-    exerciseCount: 5,
-    difficulty: 'Intermedio',
-    estimatedDuration: 45,
-    completionRate: 75,
-    completedSessions: 9,
-    totalSessions: 12
-  };
-  
-  const routinesWithTest = [...monthlyRoutines, testRoutine];
-
   return (
     <div className="routines-tab">
       <div className="tab-actions">
@@ -58,16 +42,14 @@ const RoutinesTab = () => {
         <p className="routines-subtitle">Rutinas asignadas y progreso del cliente este mes</p>
       </div>
       
-      {routinesWithTest.length === 0 ? (
+      {monthlyRoutines.length === 0 ? (
         <div className="empty-state">
           <p>No hay rutinas asignadas para este mes.</p>
           <p className="empty-subtitle">Asigna una rutina para comenzar el entrenamiento del cliente.</p>
-          <p style={{color: 'red', marginTop: '10px'}}>DEBUG: Total rutinas: {routines?.length || 0}</p>
-          <p style={{color: 'red'}}>DEBUG: Rutinas filtradas del mes: {monthlyRoutines.length}</p>
         </div>
       ) : (
         <div className="routines-grid">
-          {routinesWithTest.map(routine => (
+          {monthlyRoutines.map(routine => (
             <RoutineCard key={routine.id} routine={routine} clientId={clientId} />
           ))}
         </div>

@@ -1683,18 +1683,19 @@ export const resendRoutineEmail = async (req: Request, res: Response): Promise<v
       return;
     }
 
-    // Verificar que el entrenador actual tiene acceso a esta rutina a través de la asignación
+    // Verificar que el entrenador actual tiene acceso a esta rutina a través de la asignación.
+    // No se filtra por trainerId: el cliente ya está verificado como asociado a este entrenador
+    // arriba, y la rutina puede haber sido asignada por otro entrenador con el que el cliente
+    // también comparte acceso (mismo criterio que usa getClientRoutines para listarla).
     const routineAssignment = await prisma.routineAssignment.findFirst({
       where: {
         routineId: routineId,
-        clientId: clientId,
-        trainerId: user.id
+        clientId: clientId
       }
     });
 
-    // Si no hay asignación directa, verificar si la rutina pertenece al entrenador
     const hasAccess = routineAssignment || routine.trainerId === user.id;
-    
+
     if (!hasAccess) {
       console.log('Trainer does not have access to this routine');
       res.status(403).json({ message: 'No tienes acceso a esta rutina.' });
@@ -1704,15 +1705,7 @@ export const resendRoutineEmail = async (req: Request, res: Response): Promise<v
     console.log('Routine found, proceeding to resend email:', routine.name);
 
     // Buscar la asignación de rutina para obtener las fechas
-    let finalRoutineAssignment = routineAssignment;
-    if (!finalRoutineAssignment) {
-      finalRoutineAssignment = await prisma.routineAssignment.findFirst({
-        where: {
-          clientId: clientId,
-          routineId: routineId
-        }
-      });
-    }
+    const finalRoutineAssignment = routineAssignment;
 
     // Si no hay asignación, usar fechas por defecto
     const startDate = finalRoutineAssignment?.startDate?.toISOString() || new Date().toISOString();

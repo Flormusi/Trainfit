@@ -98,7 +98,9 @@ const Login: React.FC = () => {
         </button>
       </form>
 
-
+      <button className="btn-forgot-password-link" onClick={() => navigate('/forgot-password')} disabled={loading}>
+        ¿Olvidaste tu contraseña?
+      </button>
 
       <button className="btn-register-link" onClick={() => navigate('/register')} disabled={loading}>
         REGISTRARSE

@@ -8,6 +8,8 @@ import LoadingScreen from './components/common/LoadingScreen';
 
 const Login = React.lazy(() => import('./components/auth/Login'));
 const Register = React.lazy(() => import('./components/auth/Register'));
+const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword/ForgotPassword'));
+const ResetPassword = React.lazy(() => import('./pages/ResetPassword/ResetPassword'));
 const ClientOnboarding = React.lazy(() => import('./components/onboarding/ClientOnboarding'));
 const ClientDashboard = React.lazy(() => import('./pages/ClientDashboard/ClientDashboard'));
 const ClientProgressPage = React.lazy(() => import('./pages/client/ClientProgressPage'));
@@ -107,6 +109,8 @@ function App() {
         <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/join/:token" element={<JoinPage />} />
         <Route path="/auth/google/callback" element={<GoogleAuthCallback />} />
         <Route path="/trainer/exercises" element={<ProtectedRoute role="trainer"><MyExercisesPage /></ProtectedRoute>} />

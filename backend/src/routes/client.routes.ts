@@ -3,19 +3,10 @@ import express, { Response, NextFunction, Request } from 'express';
 import { protect, authorize } from '../middleware/auth.middleware';
 import { upload } from '../middleware/upload.middleware';
 import { getClientRoutines, addClientByTrainer, deleteClient, getPaymentStatus, sendMonthlyRoutineEmail, deleteAssignedRoutine, saveClientWeekWeights } from '../controllers/client.controller';
-import { 
-  getClientNotifications, 
-  getUnreadNotificationsCount, 
-  markNotificationAsRead, 
-  markAllNotificationsAsRead,
-  getAssignedRoutines,
-  getRoutineDetails,
-  getClientProgress,
-  getClientPaymentStatus,
-  getClientProfile,
-  updateClientProfile,
-  uploadProfileImage
-} from '../controllers/clientController';
+import { getClientNotifications, getUnreadNotificationsCount, markNotificationAsRead, markAllNotificationsAsRead, uploadProfileImage } from '../legacy/clientController';
+import { getAssignedRoutines, getProfile as getClientProfile, createOrUpdateProfile as updateClientProfile } from '../controllers/clientProfile.controller';
+import { getClientProgress } from '../controllers/clientProgress.controller';
+import { getRoutineDetailsForClient as getRoutineDetails } from '../controllers/routine.controller';
 import { RequestWithUser } from '../types/express';
 import { Role } from '@prisma/client';
 
@@ -47,13 +38,38 @@ router.get('/:userId/notifications/unread-count', protect, authorize([Role.CLIEN
 router.put('/notifications/:notificationId/read', protect, authorize([Role.CLIENT]), markNotificationAsRead);
 router.put('/:userId/notifications/mark-all-read', protect, authorize([Role.CLIENT]), markAllNotificationsAsRead);
 
+// DELETE de notificaciones
+import { PrismaClient } from '@prisma/client';
+const prismaForNotif = new PrismaClient();
+router.delete('/notifications/clear', protect, authorize([Role.CLIENT]), async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  try {
+    await prismaForNotif.notification.deleteMany({ where: { userId: user.id } });
+    res.json({ success: true, message: 'Notificaciones eliminadas' });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+router.delete('/notifications/:notificationId', protect, authorize([Role.CLIENT]), async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  const { notificationId } = req.params;
+  try {
+    await prismaForNotif.notification.deleteMany({ where: { id: notificationId, userId: user.id } });
+    res.json({ success: true, message: 'Notificación eliminada' });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 // Rutas adicionales para el dashboard del cliente
 router.get('/:userId/assigned-routines', protect, authorize([Role.CLIENT]), getAssignedRoutines);
-router.get('/routines/:routineId/details', protect, authorize([Role.CLIENT]), getRoutineDetails);
+router.get('/routines/:id/details', protect, authorize([Role.CLIENT]), getRoutineDetails);
 router.get('/:userId/progress', protect, authorize([Role.CLIENT]), getClientProgress);
-router.get('/:userId/payment-status', protect, authorize([Role.CLIENT]), getClientPaymentStatus);
+// Usar el handler actual basado en Prisma para estado de pago
+router.get('/:userId/payment-status', protect, authorize([Role.CLIENT]), getPaymentStatus);
 router.get('/:userId/profile', protect, authorize([Role.CLIENT]), getClientProfile);
 router.put('/:userId/profile', protect, authorize([Role.CLIENT]), updateClientProfile);
+// updateClientProfile
 // Middleware para manejar errores de multer
 const handleMulterError = (err: any, req: Request, res: Response, next: NextFunction) => {
   console.log('🚨 Error en middleware de multer:', err);
@@ -136,6 +152,7 @@ router.post('/send-monthly-routine', protect, authorize([Role.CLIENT]), async (r
   }
 });
 
+// Ruta para guardar pesos semanales del cliente en la rutina
 router.post('/routines/:routineId/week-weights', protect, authorize([Role.CLIENT]), async (req: Request<any, any, any, any>, res: Response, next: NextFunction): Promise<void> => {
   const typedReq = req as RequestWithUser;
   try {

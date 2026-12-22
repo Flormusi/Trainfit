@@ -1,0 +1,349 @@
+/* AllRoutines.css */
+
+.all-routines-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  color: white;
+  min-height: 100vh;
+}
+
+/* Header */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1.5px solid #dc2626;
+  color: #dc2626;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  width: fit-content;
+  transition: background 0.2s;
+}
+
+.back-btn:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.page-title-section {
+  margin-top: 4px;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.title-icon {
+  width: 24px;
+  height: 24px;
+  color: #dc2626;
+}
+
+.page-subtitle {
+  color: #888;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Buttons */
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.primary-btn:hover { background: #b91c1c; }
+.primary-btn.large { padding: 12px 24px; font-size: 15px; }
+
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #2a2a2a;
+  color: #ccc;
+  border: 1px solid #444;
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.secondary-btn:hover { background: #333; }
+
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Loading & Error */
+.loading-container,
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  gap: 16px;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #333;
+  border-top-color: #dc2626;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-card {
+  background: #1e1e1e;
+  border: 1px solid #dc2626;
+  border-radius: 12px;
+  padding: 28px 32px;
+  text-align: center;
+}
+
+.error-message {
+  color: #f87171;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #666;
+}
+
+.empty-state-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  color: #444;
+}
+
+.empty-state-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.empty-state-title {
+  color: #fff;
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.empty-state-description {
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+/* Grid */
+.routines-content {
+  width: 100%;
+}
+
+.routines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+/* Routine Card */
+.routine-card {
+  background: #1e1e1e;
+  border-radius: 12px;
+  border: 1px solid #2a2a2a;
+  border-left: 4px solid #dc2626;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.routine-card:hover {
+  border-left-color: #ef4444;
+  box-shadow: 0 4px 20px rgba(220, 38, 38, 0.12);
+}
+
+.routine-card-header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.routine-title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.routine-description {
+  color: #888;
+  font-size: 12px;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Info items */
+.routine-info {
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.info-icon {
+  width: 14px;
+  height: 14px;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.info-label { color: #777; }
+.info-value { color: #ddd; font-weight: 500; }
+
+/* Exercises preview */
+.exercises-preview {
+  padding: 10px 18px;
+  border-bottom: 1px solid #2a2a2a;
+  flex: 1;
+}
+
+.exercises-title {
+  color: #777;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 6px;
+}
+
+.exercises-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exercise-item {
+  color: #bbb;
+  font-size: 12px;
+}
+
+.exercise-item.more {
+  color: #666;
+  font-style: italic;
+}
+
+/* Actions — pegados al fondo de la card */
+.routine-actions {
+  display: flex;
+  border-top: 1px solid #2a2a2a;
+}
+
+.action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border: none;
+  border-right: 1px solid #2a2a2a;
+  background: #1a1a1a;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.action-btn:last-child { border-right: none; }
+
+.action-btn.view { color: #aaa; }
+.action-btn.view:hover { background: #252525; color: #fff; }
+
+.action-btn.edit { color: #60a5fa; }
+.action-btn.edit:hover { background: #1a2a40; }
+
+.action-btn.delete { color: #f87171; }
+.action-btn.delete:hover { background: #2a1515; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .all-routines-page { padding: 16px; }
+  .page-header { flex-direction: column; }
+  .routines-grid { grid-template-columns: 1fr; }
+  .routine-actions { flex-direction: column; }
+}

@@ -137,3 +137,14 @@ body {
   font-size: 15px;
   text-decoration: underline;
 }
+
+.btn-forgot-password-link {
+  background: none;
+  color: #aaa;
+  font-weight: 500;
+  margin-top: 16px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+}

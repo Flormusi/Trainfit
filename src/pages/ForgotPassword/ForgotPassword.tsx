@@ -1,37 +1,50 @@
 import React, { useState } from 'react';
-import './ForgotPassword.css'; // Descomentado: considera mover los estilos aquí
+import { useNavigate } from 'react-router-dom';
+import { authApi } from '../../services/api';
 
 const ForgotPassword: React.FC = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [isError, setIsError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Aquí iría la lógica para enviar el correo de restablecimiento de contraseña
-    // try {
-    //   // const response = await api.post('/auth/forgot-password', { email });
-    //   // setMessage('Si tu correo está registrado, recibirás un enlace para restablecer tu contraseña.');
-    // } catch (error) {
-    //   // setMessage('Ocurrió un error. Por favor, inténtalo de nuevo.');
-    // }
-    setMessage(`Se enviarían instrucciones para restablecer la contraseña a ${email} (esto es un marcador de posición).`);
-    console.log('Solicitud de olvido de contraseña para:', email);
+    setLoading(true);
+    setMessage('');
+    setIsError(false);
+
+    try {
+      const response = await authApi.forgotPassword(email);
+      setMessage(response.message || 'Si el email está registrado, vas a recibir un correo con instrucciones.');
+      setSubmitted(true);
+    } catch (error: any) {
+      setIsError(true);
+      setMessage(
+        error.response?.data?.message ||
+        'Ocurrió un error. Por favor, inténtalo de nuevo.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Estilos base inspirados en las imágenes (idealmente irían en ForgotPassword.css)
   const pageStyle: React.CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: '100vh',
-    backgroundColor: '#000000', // Fondo negro como en las capturas
+    backgroundColor: '#000000',
     color: '#FFFFFF',
-    fontFamily: 'Arial, sans-serif', // O la fuente que estés usando
+    fontFamily: 'Poppins, Arial, sans-serif',
+    padding: '20px',
   };
 
   const containerStyle: React.CSSProperties = {
-    backgroundColor: '#1E1E1E', // Un gris oscuro para el contenedor del formulario
+    backgroundColor: '#1E1E1E',
     padding: '40px',
     borderRadius: '8px',
     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.2)',
@@ -57,9 +70,9 @@ const ForgotPassword: React.FC = () => {
     padding: '12px 15px',
     border: 'none',
     borderRadius: '4px',
-    backgroundColor: '#FF0000', // Rojo característico
+    backgroundColor: loading ? '#7a1f1f' : '#FF0000',
     color: 'white',
-    cursor: 'pointer',
+    cursor: loading ? 'default' : 'pointer',
     fontSize: '16px',
     fontWeight: 'bold',
     textTransform: 'uppercase',
@@ -74,27 +87,35 @@ const ForgotPassword: React.FC = () => {
   const paragraphStyle: React.CSSProperties = {
     marginBottom: '30px',
     fontSize: '16px',
-    color: '#B0B0B0', // Un gris más claro para el texto secundario
+    color: '#B0B0B0',
   };
 
   const messageStyle: React.CSSProperties = {
     marginTop: '20px',
-    color: message.includes('error') || message.includes('falló') ? '#FF6B6B' : '#A0D9A0', // Rojo claro para error, verde claro para éxito
+    color: isError ? '#FF6B6B' : '#A0D9A0',
     fontSize: '14px',
+  };
+
+  const linkStyle: React.CSSProperties = {
+    marginTop: '20px',
+    background: 'none',
+    color: 'white',
+    fontWeight: 'bold',
+    border: 'none',
+    cursor: 'pointer',
+    fontSize: '15px',
+    textDecoration: 'underline',
   };
 
   return (
     <div style={pageStyle}>
-      <div style={containerStyle} className="forgot-password-container"> {/* className para CSS externo */}
+      <div style={containerStyle}>
         <h2 style={titleStyle}>Recuperar Contraseña</h2>
         <p style={paragraphStyle}>
-          Ingresa tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
+          Ingresá tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
         </p>
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '1rem' }}>
-            {/* <label htmlFor="email" style={{ display: 'block', marginBottom: '0.5rem', textAlign: 'left' }}>
-              Dirección de Correo Electrónico
-            </label> */}
+        {!submitted ? (
+          <form onSubmit={handleSubmit}>
             <input
               type="email"
               id="email"
@@ -102,14 +123,18 @@ const ForgotPassword: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="Email"
+              disabled={loading}
               style={inputStyle}
             />
-          </div>
-          <button type="submit" style={buttonStyle}>
-            Enviar Enlace
-          </button>
-        </form>
+            <button type="submit" style={buttonStyle} disabled={loading}>
+              {loading ? 'Enviando...' : 'Enviar Enlace'}
+            </button>
+          </form>
+        ) : null}
         {message && <p style={messageStyle}>{message}</p>}
+        <button type="button" style={linkStyle} onClick={() => navigate('/login')}>
+          Volver a Iniciar Sesión
+        </button>
       </div>
     </div>
   );

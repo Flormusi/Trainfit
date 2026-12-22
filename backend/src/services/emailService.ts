@@ -7,6 +7,12 @@ export interface EmailData {
   from?: string;
 }
 
+export interface PasswordResetEmailData {
+  name: string;
+  email: string;
+  resetUrl: string;
+}
+
 export interface RoutineEmailData {
   clientName: string;
   clientEmail: string;
@@ -315,6 +321,54 @@ export class EmailService {
     return this.sendEmail({
       to: clientEmail,
       subject: 'Recordatorio de Pago - TrainFit',
+      html: emailContent
+    });
+  }
+
+  /**
+   * Envía un correo con el enlace para restablecer la contraseña
+   */
+  static async sendPasswordResetEmail(data: PasswordResetEmailData): Promise<boolean> {
+    const emailContent = `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Recuperar Contraseña - TrainFit</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; background-color: #f5f5f5;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+          <div style="background-color: #000000; padding: 20px; text-align: center;">
+            <h2 style="margin: 0; font-size: 22px; font-weight: 600; color: #ff3b30;">TRAINFIT</h2>
+          </div>
+          <div style="padding: 40px 30px;">
+            <p style="font-size: 18px; line-height: 1.6; margin-bottom: 20px; color: #374151;">
+              Hola <strong style="color: #dc2626;">${data.name}</strong>,
+            </p>
+            <p style="font-size: 16px; line-height: 1.6; margin-bottom: 30px; color: #6b7280;">
+              Recibimos una solicitud para restablecer la contraseña de tu cuenta. Si fuiste vos, hacé clic en el siguiente botón para elegir una nueva contraseña. Este enlace vence en 1 hora.
+            </p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${data.resetUrl}" style="background-color: #dc2626; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);">
+                Restablecer Contraseña
+              </a>
+            </div>
+            <p style="font-size: 14px; color: #6b7280; margin-top: 30px;">
+              Si no solicitaste este cambio, podés ignorar este correo: tu contraseña actual seguirá funcionando.
+            </p>
+          </div>
+          <div style="background: #000000; color: white; padding: 25px 30px; text-align: center;">
+            <p style="margin: 0; font-size: 12px; color: #9ca3af;">TrainFit · Tu plataforma de entrenamiento personal</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    return this.sendEmail({
+      to: data.email,
+      subject: 'Recuperar Contraseña - TrainFit',
       html: emailContent
     });
   }

@@ -812,7 +812,17 @@ export const authApi = {
     const response = await axios.post('/auth/register', userData);
     return response.data;
   },
-  
+
+  forgotPassword: async (email: string) => {
+    const response = await axios.post('/auth/forgotpassword', { email });
+    return response.data;
+  },
+
+  resetPassword: async (token: string, password: string) => {
+    const response = await axios.put(`/auth/resetpassword/${token}`, { password });
+    return response.data;
+  },
+
   logout: () => {
     localStorage.removeItem('token');
     return Promise.resolve();

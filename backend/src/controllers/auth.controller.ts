@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { PrismaClient, Role, User } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken'; // Ensure SignOptions is imported
+import crypto from 'crypto';
+import { EmailService } from '../services/emailService';
 
 const prisma = new PrismaClient();
 
@@ -208,5 +210,102 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       message: 'Error en el servidor. Por favor, inténtalo de nuevo más tarde.',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+  }
+};
+
+// FORGOT PASSWORD
+export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
+  // Respuesta genérica: nunca revelamos si el email está registrado o no
+  const genericResponse = {
+    success: true,
+    message: 'Si el email está registrado, vas a recibir un correo con instrucciones para restablecer tu contraseña.'
+  };
+
+  try {
+    const { email } = req.body as { email: string };
+
+    if (!email) {
+      res.status(400).json({ success: false, message: 'El email es requerido' });
+      return;
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      res.status(200).json(genericResponse);
+      return;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const resetPasswordExpire = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetPasswordToken: hashedToken,
+        resetPasswordExpire
+      }
+    });
+
+    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${rawToken}`;
+
+    try {
+      await EmailService.sendPasswordResetEmail({
+        name: user.name || 'Usuario',
+        email: user.email,
+        resetUrl
+      });
+    } catch (emailError) {
+      console.error('Error enviando email de recuperación de contraseña:', emailError);
+    }
+
+    res.status(200).json(genericResponse);
+  } catch (error: any) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ success: false, message: 'Error en el servidor. Por favor, inténtalo de nuevo más tarde.' });
+  }
+};
+
+// RESET PASSWORD
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { resettoken } = req.params;
+    const { password } = req.body as { password: string };
+
+    if (!password || password.length < 6) {
+      res.status(400).json({ success: false, message: 'La contraseña debe tener al menos 6 caracteres' });
+      return;
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(resettoken).digest('hex');
+
+    const user = await prisma.user.findFirst({
+      where: {
+        resetPasswordToken: hashedToken,
+        resetPasswordExpire: { gt: new Date() }
+      }
+    });
+
+    if (!user) {
+      res.status(400).json({ success: false, message: 'El enlace de recuperación es inválido o expiró.' });
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        resetPasswordToken: null,
+        resetPasswordExpire: null
+      }
+    });
+
+    res.status(200).json({ success: true, message: 'Contraseña actualizada correctamente.' });
+  } catch (error: any) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ success: false, message: 'Error en el servidor. Por favor, inténtalo de nuevo más tarde.' });
   }
 };

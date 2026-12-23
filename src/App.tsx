@@ -50,7 +50,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; role?: 'client' | 't
 
   const authed = isAuthenticated();
   if (!authed) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (role && user) {

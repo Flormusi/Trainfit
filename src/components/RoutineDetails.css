@@ -201,6 +201,28 @@
   font-weight: bold;
 }
 
+.exercise-detail-image {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  background-color: #1e1e1e;
+  border-radius: 8px;
+  margin: 10px 0;
+  padding: 8px;
+}
+
+.exercise-thumbnail {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  background-color: #1e1e1e;
+  border-radius: 8px;
+  margin: 10px 0 10px 10px;
+  flex-shrink: 0;
+  padding: 4px;
+}
+
 .exercise-content {
   flex: 1;
   padding: 15px;

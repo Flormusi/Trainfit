@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import './Login.css';
 import { useAuth } from '../../contexts/AuthContext';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, user, isAuthenticated, loading: authLoading } = useAuth();
   const [credentials, setCredentials] = useState({
     email: '',
@@ -18,20 +19,31 @@ const Login: React.FC = () => {
     if (isAuthenticated() && user) {
       console.log("[Login] User is authenticated, redirecting based on role:");
       const role = user.role.toUpperCase();
+      const from = (location.state as { from?: { pathname: string; search?: string } } | null)?.from;
+      const fromPath = from ? `${from.pathname}${from.search || ''}` : null;
+
       if (role === 'CLIENT') {
         if (!user.hasCompletedOnboarding) {
           console.log('[Login] Client has not completed onboarding, redirecting to onboarding');
           navigate('/client/onboarding', { replace: true });
+        } else if (fromPath) {
+          console.log('[Login] Redirecting back to originally requested page');
+          navigate(fromPath, { replace: true });
         } else {
           console.log('[Login] Client has completed onboarding, redirecting to dashboard');
           navigate(`/client-dashboard/${user.id}`, { replace: true });
         }
       } else if (role === 'TRAINER') {
-        console.log('[Login] Trainer detected, redirecting to trainer dashboard');
-        navigate('/trainer-dashboard', { replace: true });
+        if (fromPath) {
+          console.log('[Login] Redirecting back to originally requested page');
+          navigate(fromPath, { replace: true });
+        } else {
+          console.log('[Login] Trainer detected, redirecting to trainer dashboard');
+          navigate('/trainer-dashboard', { replace: true });
+        }
       }
     }
-  }, [user, isAuthenticated, navigate]);
+  }, [user, isAuthenticated, navigate, location.state]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({ ...credentials, [e.target.name]: e.target.value });

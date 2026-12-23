@@ -238,6 +238,13 @@ const RoutineDetails = () => {
                 onClick={() => handleExerciseClick(exercise)}
               >
                 <div className="exercise-number">{index + 1}</div>
+                {(exercise.image_url || exercise.imageUrl) && (
+                  <img
+                    className="exercise-thumbnail"
+                    src={exercise.image_url || exercise.imageUrl}
+                    alt={exercise.name}
+                  />
+                )}
                 <div className="exercise-content">
                   <h3>{exercise.name}</h3>
                   <div className="exercise-details">
@@ -267,7 +274,15 @@ const RoutineDetails = () => {
             </button>
             
             <h2>{selectedExercise.name}</h2>
-            
+
+            {(selectedExercise.image_url || selectedExercise.imageUrl) && (
+              <img
+                className="exercise-detail-image"
+                src={selectedExercise.image_url || selectedExercise.imageUrl}
+                alt={selectedExercise.name}
+              />
+            )}
+
             {selectedExercise.videoUrl && (
               <div className="video-container">
                 <iframe

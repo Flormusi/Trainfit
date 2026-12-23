@@ -58,6 +58,21 @@
   justify-content: center;
 }
 
+.header-actions .download-btn {
+  background-color: #dc2626;
+}
+
+.header-actions .download-btn:hover {
+  background-color: #b91c1c;
+  transform: scale(1.05);
+}
+
+.header-actions .download-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .header-actions .edit-btn {
   background-color: #007AFF;
 }

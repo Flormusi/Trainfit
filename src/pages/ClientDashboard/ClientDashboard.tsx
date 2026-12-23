@@ -8,7 +8,7 @@ import RoutineDetailsModal from '../../components/RoutineDetailsModal';
 import ClientNotificationCenter from '../../components/ClientNotificationCenter';
 import GoogleCalendarIntegration from '../../components/GoogleCalendarIntegration/GoogleCalendarIntegration';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useClientRoutines } from '../../hooks/useClientRoutines';
 import { useGoogleCalendar } from '../../hooks/useGoogleCalendar';
 import TrainingModal from '../../components/client/TrainingModal/TrainingModal';
@@ -206,6 +206,7 @@ const truncate = (text: string, maxLen = 120): string => {
 const ClientDashboard: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { clientId } = useParams();
   const { routines: assignedRoutines, loading: isLoadingRoutines } = useClientRoutines();
   
@@ -227,6 +228,18 @@ const ClientDashboard: React.FC = () => {
   const [selectedRoutine, setSelectedRoutine] = useState<any>(null);
   const [selectedRoutineIndex, setSelectedRoutineIndex] = useState(0);
   const [showRoutineModal, setShowRoutineModal] = useState(false);
+
+  // Abrir directamente una rutina si se llega con ?openRoutine=<id> (ej. desde el
+  // link de "Registrar progreso" en la vista de rutina enviada por mail).
+  useEffect(() => {
+    const openRoutineId = new URLSearchParams(location.search).get('openRoutine');
+    if (openRoutineId) {
+      setSelectedRoutine({ id: openRoutineId });
+      setShowRoutineModal(true);
+      navigate(location.pathname, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [nickname, setNickname] = useState<string>('');

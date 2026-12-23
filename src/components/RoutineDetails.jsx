@@ -3,11 +3,38 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import './RoutineDetails.css';
 import axios from '../services/axiosConfig';
+import jsPDF from 'jspdf';
+
+const getImageAsBase64 = async (imageUrl) => {
+  try {
+    const optimizedUrl = imageUrl.includes('cloudinary.com')
+      ? imageUrl.replace('/upload/', '/upload/w_200,f_jpg,q_70/')
+      : imageUrl;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    const response = await fetch(optimizedUrl, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+};
 
 const RoutineDetails = () => {
   const { routineId, clientId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [isDownloading, setIsDownloading] = useState(false);
   const { user } = useAuth();
   const [routine, setRoutine] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -125,6 +152,203 @@ const RoutineDetails = () => {
     }
   };
 
+  const downloadPDF = async () => {
+    if (!routine || isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      let yPosition = 0;
+
+      const trainfitRed = [220, 38, 38];
+      const trainfitBlack = [10, 10, 10];
+      const trainfitLightGray = [156, 163, 175];
+      const trainfitWhite = [255, 255, 255];
+
+      const drawHeader = () => {
+        const headerH = 24;
+        pdf.setFillColor(...trainfitBlack);
+        pdf.rect(0, 0, pageWidth, headerH, 'F');
+        pdf.setTextColor(...trainfitRed);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(16);
+        pdf.text('TRAINFIT', 12, 12);
+        pdf.setFontSize(7);
+        pdf.setTextColor(...trainfitLightGray);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('FITNESS & TRAINING', 12, 18);
+
+        const safeName = (routine.name || 'Rutina').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(13);
+        pdf.setTextColor(...trainfitWhite);
+        pdf.text(safeName, pageWidth / 2 + 15, 14, { align: 'center' });
+
+        return headerH;
+      };
+
+      yPosition = drawHeader() + 8;
+
+      const tableStartX = 10;
+      const tableWidth = pageWidth - 20;
+      const colW = [8, 22, 76, 20, 20, 24, 20];
+      const headers = ['#', 'Img', 'Ejercicio', 'Series', 'Reps', 'Descanso', 'RiR'];
+      const rowH = 20;
+      const headerH2 = 8;
+
+      const drawTableHeader = () => {
+        pdf.setFillColor(...trainfitRed);
+        pdf.rect(tableStartX, yPosition, tableWidth, headerH2, 'F');
+        pdf.setTextColor(...trainfitWhite);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(7);
+        let x = tableStartX;
+        headers.forEach((h, i) => {
+          pdf.text(h, x + colW[i] / 2, yPosition + 5.5, { align: 'center' });
+          x += colW[i];
+        });
+        yPosition += headerH2;
+        pdf.setTextColor(...trainfitBlack);
+        pdf.setFont('helvetica', 'normal');
+      };
+
+      for (const day of days) {
+        const exercises = exercisesByDay[day] || [];
+
+        if (yPosition + headerH2 + rowH > pageHeight - 18) {
+          pdf.addPage();
+          yPosition = drawHeader() + 8;
+        }
+
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(10);
+        pdf.setTextColor(...trainfitRed);
+        pdf.text(`Día ${day}`, tableStartX, yPosition + 5);
+        yPosition += 8;
+
+        drawTableHeader();
+
+        for (let index = 0; index < exercises.length; index++) {
+          const exercise = exercises[index];
+          const imgSrc = exercise.image_url || exercise.imageUrl;
+          let imageBase64 = null;
+          if (imgSrc) {
+            try { imageBase64 = await getImageAsBase64(imgSrc); } catch { /* sin imagen */ }
+          }
+
+          if (yPosition + rowH > pageHeight - 18) {
+            pdf.addPage();
+            yPosition = drawHeader() + 8;
+            drawTableHeader();
+          }
+
+          if (index % 2 === 0) {
+            pdf.setFillColor(247, 247, 247);
+            pdf.rect(tableStartX, yPosition, tableWidth, rowH, 'F');
+          }
+          pdf.setDrawColor(220, 220, 220);
+          pdf.setLineWidth(0.2);
+          pdf.line(tableStartX, yPosition + rowH, tableStartX + tableWidth, yPosition + rowH);
+
+          let x = tableStartX;
+          const midY = yPosition + rowH / 2;
+
+          pdf.setFillColor(...trainfitRed);
+          pdf.circle(x + colW[0] / 2, midY, 3.2, 'F');
+          pdf.setTextColor(...trainfitWhite);
+          pdf.setFontSize(7);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(String(index + 1), x + colW[0] / 2, midY + 1.2, { align: 'center' });
+          x += colW[0];
+
+          pdf.setTextColor(...trainfitBlack);
+          pdf.setFont('helvetica', 'normal');
+          if (imageBase64) {
+            try {
+              const pad = 2;
+              const bW = colW[1] - pad * 2;
+              const bH = rowH - pad * 2;
+              const imgEl = new Image();
+              imgEl.src = imageBase64;
+              await new Promise((res) => { imgEl.onload = res; });
+              const scale = Math.min(bW / (imgEl.naturalWidth || 1), bH / (imgEl.naturalHeight || 1));
+              const iW = Math.max(1, (imgEl.naturalWidth || 1) * scale);
+              const iH = Math.max(1, (imgEl.naturalHeight || 1) * scale);
+              pdf.addImage(imgEl, 'JPEG', x + pad + (bW - iW) / 2, yPosition + pad + (bH - iH) / 2, iW, iH);
+            } catch { /* sin imagen */ }
+          }
+          x += colW[1];
+
+          const safeName = (exercise.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          pdf.setFontSize(8);
+          pdf.setFont('helvetica', 'bold');
+          pdf.setTextColor(20, 20, 20);
+          const nameLines = pdf.splitTextToSize(safeName, colW[2] - 4);
+          const hasNotes = !!exercise.notes;
+          const visibleName = Array.isArray(nameLines) ? nameLines.slice(0, hasNotes ? 1 : 2) : [nameLines];
+          const nameStartY = hasNotes ? yPosition + 8 : midY - (visibleName.length - 1) * 2;
+          visibleName.forEach((line, li) => pdf.text(line, x + 2, nameStartY + li * 4));
+          if (hasNotes) {
+            pdf.setFont('helvetica', 'italic');
+            pdf.setFontSize(7);
+            pdf.setTextColor(120, 120, 120);
+            const safeNotes = String(exercise.notes).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const notesLines = pdf.splitTextToSize(safeNotes, colW[2] - 4);
+            const visibleNotes = Array.isArray(notesLines) ? notesLines.slice(0, 2) : [notesLines];
+            visibleNotes.forEach((line, li) => pdf.text(line, x + 2, nameStartY + 5 + li * 3.5));
+          }
+          x += colW[2];
+
+          pdf.setFontSize(8);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setTextColor(20, 20, 20);
+          pdf.text(String(exercise.sets ?? '-'), x + colW[3] / 2, midY + 1, { align: 'center' });
+          x += colW[3];
+
+          pdf.text(String(exercise.reps ?? '-'), x + colW[4] / 2, midY + 1, { align: 'center' });
+          x += colW[4];
+
+          pdf.text(exercise.rest ? `${exercise.rest}s` : '-', x + colW[5] / 2, midY + 1, { align: 'center' });
+          x += colW[5];
+
+          const rirVal = exercise.rir !== undefined && exercise.rir !== '' && exercise.rir !== null ? String(exercise.rir) : '-';
+          pdf.setFont('helvetica', 'bold');
+          pdf.setTextColor(37, 99, 235);
+          pdf.text(rirVal, x + colW[6] / 2, midY + 1, { align: 'center' });
+          pdf.setTextColor(20, 20, 20);
+          pdf.setFont('helvetica', 'normal');
+
+          yPosition += rowH;
+        }
+
+        yPosition += 4;
+      }
+
+      const footerH = 12;
+      const totalPages = pdf.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        pdf.setPage(p);
+        const footerY = pageHeight - footerH;
+        pdf.setFillColor(...trainfitBlack);
+        pdf.rect(0, footerY, pageWidth, footerH, 'F');
+        pdf.setTextColor(...trainfitWhite);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7);
+        pdf.text('Trainfit · Tu entrenamiento a medida', pageWidth / 2, footerY + 8, { align: 'center' });
+        pdf.text(`${p} / ${totalPages}`, pageWidth - 12, footerY + 8, { align: 'right' });
+      }
+
+      const fileName = `rutina-${(routine.name || 'rutina').replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      pdf.save(fileName);
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      alert('Error al generar el PDF. Por favor, inténtalo de nuevo.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const getYoutubeEmbedUrl = (url) => {
     if (!url) return null;
     
@@ -161,6 +385,14 @@ const RoutineDetails = () => {
             const folder = location.state && location.state.folder;
             if (fromLibrary) {
               navigate('/trainer/routines/library', { state: { folder } });
+            } else if (location.key === 'default') {
+              // Se entró directo a esta página (ej. link de un mail), no hay historial
+              // de la app al cual volver con navigate(-1).
+              if (isClientView) {
+                navigate(`/client-dashboard/${clientId || user?.id}`);
+              } else {
+                navigate('/trainer-dashboard');
+              }
             } else {
               navigate(-1);
             }
@@ -172,6 +404,14 @@ const RoutineDetails = () => {
           <h1>{routine.name}</h1>
         </div>
         <div className="header-actions">
+          <button
+            className="action-btn download-btn"
+            title="Descargar rutina en PDF"
+            onClick={downloadPDF}
+            disabled={isDownloading}
+          >
+            {isDownloading ? 'Generando...' : '📄 Descargar'}
+          </button>
           {isTrainerView && (
             <>
               <button 
@@ -334,9 +574,14 @@ const RoutineDetails = () => {
             )}
             
             <div className="record-progress-section">
-              <button className="record-progress-btn">
-                Registrar progreso
-              </button>
+              {isClientView && (
+                <button
+                  className="record-progress-btn"
+                  onClick={() => navigate(`/client-dashboard/${clientId || user?.id}?openRoutine=${routineId}`)}
+                >
+                  Registrar progreso
+                </button>
+              )}
             </div>
           </div>
         </div>

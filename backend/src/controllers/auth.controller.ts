@@ -125,7 +125,6 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 // LOGIN
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
-    console.log('Login request received:', req.body);
     const { email, password: plainPassword } = req.body as LoginRequestBody;
     console.log('Parsed credentials - email:', email);
 

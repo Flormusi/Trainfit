@@ -73,9 +73,6 @@ export const registerUser = async (req: Request, res: Response) => {
 
 export const login = async (req: Request, res: Response) => {
   console.log('[AUTH_LOGIN_START] Login attempt received at:', new Date().toISOString());
-  console.log('[AUTH_LOGIN_HEADERS] Request headers:', JSON.stringify(req.headers, null, 2));
-  console.log('[AUTH_LOGIN_BODY] Request body:', JSON.stringify(req.body, null, 2)); 
-  console.log('LOGIN_CONTROLLER_BODY:', JSON.stringify(req.body, null, 2));
 
     const { email, password } = req.body;
 

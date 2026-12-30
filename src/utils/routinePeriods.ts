@@ -44,7 +44,7 @@ export function splitRoutinesByPeriod<T extends DatedRoutine>(
       a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' })),
   });
 
-  const newestFirst = [...groups.keys()].sort().reverse();
+  const newestFirst = Array.from(groups.keys()).sort().reverse();
   const today = argentinaMonth(now);
   const currentKey = newestFirst.find(key => key <= today) ?? newestFirst[newestFirst.length - 1];
 

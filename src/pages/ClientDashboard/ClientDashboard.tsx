@@ -10,6 +10,7 @@ import GoogleCalendarIntegration from '../../components/GoogleCalendarIntegratio
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useClientRoutines } from '../../hooks/useClientRoutines';
+import { splitRoutinesByPeriod } from '../../utils/routinePeriods';
 import { useGoogleCalendar } from '../../hooks/useGoogleCalendar';
 import TrainingModal from '../../components/client/TrainingModal/TrainingModal';
 import CreateTrainingModal from '../../components/client/CreateTrainingModal/CreateTrainingModal';
@@ -228,6 +229,14 @@ const ClientDashboard: React.FC = () => {
   const [selectedRoutine, setSelectedRoutine] = useState<any>(null);
   const [selectedRoutineIndex, setSelectedRoutineIndex] = useState(0);
   const [showRoutineModal, setShowRoutineModal] = useState(false);
+  const [showPreviousRoutines, setShowPreviousRoutines] = useState(false);
+
+  // En el inicio se ven solo las rutinas del mes vigente; las demás van aparte.
+  const { current: currentPeriod, previous: previousPeriods } =
+    splitRoutinesByPeriod(assignedRoutines, new Date());
+  const currentRoutines = currentPeriod?.routines ?? [];
+  const activeRoutineIndex = selectedRoutineIndex < currentRoutines.length ? selectedRoutineIndex : 0;
+  const activeRoutine = currentRoutines[activeRoutineIndex];
 
   // Abrir directamente una rutina si se llega con ?openRoutine=<id> (ej. desde el
   // link de "Registrar progreso" en la vista de rutina enviada por mail).
@@ -1075,13 +1084,17 @@ const [lastMessagePreview, setLastMessagePreview] = useState<{ trainerName: stri
           <div className="dashboard-section routine-overview">
             <div className="card main-routine-card bg-[#1e1e1e] rounded-xl p-6 shadow-md">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <h2 style={{ margin: 0 }}>💪 TU RUTINA</h2>
-                {!isLoadingRoutines && assignedRoutines.length > 0 && (
+                <h2 style={{ margin: 0 }}>
+                  {!isLoadingRoutines && currentPeriod
+                    ? `💪 RUTINA DE ${currentPeriod.label.split(' ')[0].toUpperCase()}`
+                    : '💪 TU RUTINA'}
+                </h2>
+                {!isLoadingRoutines && activeRoutine && (
                   <button
                     className="bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold px-4 py-2 rounded-lg"
-                    style={{ fontSize: 13 }}
+                    style={{ fontSize: 13, whiteSpace: 'nowrap', width: 'auto', flexShrink: 0 }}
                     onClick={() => {
-                      setSelectedRoutine(assignedRoutines[selectedRoutineIndex]);
+                      setSelectedRoutine(activeRoutine);
                       setShowRoutineModal(true);
                     }}
                   >
@@ -1094,20 +1107,20 @@ const [lastMessagePreview, setLastMessagePreview] = useState<{ trainerName: stri
                 <div className="routine-content">
                   <div className="routine-name">Cargando rutina...</div>
                 </div>
-              ) : assignedRoutines.length > 0 ? (
+              ) : activeRoutine ? (
                 <div>
                   {/* Selector de rutina si hay más de una */}
-                  {assignedRoutines.length > 1 && (
+                  {currentRoutines.length > 1 && (
                     <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-                      {assignedRoutines.map((r: any, i: number) => (
+                      {currentRoutines.map((r: any, i: number) => (
                         <button
                           key={r.id}
                           onClick={() => setSelectedRoutineIndex(i)}
                           style={{
                             padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 600,
                             cursor: 'pointer', border: 'none',
-                            background: selectedRoutineIndex === i ? '#dc2626' : '#2a2a2a',
-                            color: selectedRoutineIndex === i ? '#fff' : '#9ca3af',
+                            background: activeRoutineIndex === i ? '#dc2626' : '#2a2a2a',
+                            color: activeRoutineIndex === i ? '#fff' : '#9ca3af',
                             transition: 'background 0.2s'
                           }}
                         >
@@ -1119,17 +1132,17 @@ const [lastMessagePreview, setLastMessagePreview] = useState<{ trainerName: stri
 
                   {/* Nombre de rutina */}
                   <div style={{ fontSize: 17, fontWeight: 700, color: '#fff', marginBottom: 4 }}>
-                    {assignedRoutines[selectedRoutineIndex]?.name}
+                    {activeRoutine.name}
                   </div>
-                  {assignedRoutines[selectedRoutineIndex]?.description && (
+                  {activeRoutine.description && (
                     <div style={{ fontSize: 13, color: '#9ca3af', marginBottom: 12 }}>
-                      🎯 {assignedRoutines[selectedRoutineIndex].description}
+                      🎯 {activeRoutine.description}
                     </div>
                   )}
 
                   {/* Preview de ejercicios */}
                   {(() => {
-                    const exercises: any[] = assignedRoutines[selectedRoutineIndex]?.exercises || [];
+                    const exercises: any[] = activeRoutine.exercises || [];
                     const preview = exercises.slice(0, 5);
                     if (preview.length === 0) return null;
                     return (
@@ -1168,6 +1181,41 @@ const [lastMessagePreview, setLastMessagePreview] = useState<{ trainerName: stri
                 <div className="routine-content">
                   <div className="routine-name" style={{ color: '#9ca3af' }}>No hay rutinas asignadas</div>
                   <div style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>Contactá a tu entrenador para que te asigne una rutina</div>
+                </div>
+              )}
+
+              {!isLoadingRoutines && previousPeriods.length > 0 && (
+                <div style={{ marginTop: 14, borderTop: '1px solid #333', paddingTop: 10 }}>
+                  <button
+                    type="button"
+                    aria-expanded={showPreviousRoutines}
+                    onClick={() => setShowPreviousRoutines(open => !open)}
+                    style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0, width: 'auto' }}
+                  >
+                    {showPreviousRoutines ? 'Ocultar rutinas anteriores ▴' : 'Ver rutinas anteriores ▾'}
+                  </button>
+                  {showPreviousRoutines && previousPeriods.map(period => (
+                    <div key={period.key} style={{ marginTop: 12 }}>
+                      <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>
+                        {period.label}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {period.routines.map((r: any) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedRoutine(r);
+                              setShowRoutineModal(true);
+                            }}
+                            style={{ background: '#111', border: 'none', borderRadius: 8, padding: '9px 10px', color: '#e5e7eb', fontSize: 13, textAlign: 'left', cursor: 'pointer', width: '100%' }}
+                          >
+                            {r.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

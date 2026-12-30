@@ -12,6 +12,7 @@ import './styles/modern-design.css';
 
 // Inicializar configuración global de Axios (baseURL, interceptores)
 import axios from './services/axiosConfig';
+import { watchForNewVersion } from './utils/autoUpdate';
 // Inicializa configuración global de Axios
 // Además, ejecuta un health check al arrancar para verificar conectividad con backend
 axios.get('/health')
@@ -21,6 +22,8 @@ axios.get('/health')
   .catch((err) => {
     console.warn("[Startup Health] Failed:");
   });
+
+watchForNewVersion();
 
 // Registrar Service Worker para actualizaciones automáticas
 if ('serviceWorker' in navigator) {

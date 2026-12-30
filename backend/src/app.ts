@@ -50,7 +50,6 @@ app.use((req, res, next) => {
   console.log(`Ruta completa: ${req.originalUrl}`);
   console.log(`Parámetros de consulta:`, req.query);
   console.log(`Parámetros de ruta:`, req.params);
-  console.log('Headers:', req.headers);
   console.log(`=========================\n`);
   next();
 });

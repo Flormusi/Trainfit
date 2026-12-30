@@ -608,7 +608,6 @@ export const getDashboardData = async (req: Request, res: Response): Promise<voi
 // Exercise management
 export const getExercises = async (req: Request, res: Response): Promise<void> => {
   try {
-    console.log('Headers de la solicitud:', req.headers);
     console.log('Usuario en la solicitud:', req.user);
 
     const user = req.user;

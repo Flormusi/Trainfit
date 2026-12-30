@@ -42,3 +42,6 @@ cookies.txt
 *.sql
 *.sqlite
 *.db
+
+# Tokens locales
+src/token.txt
